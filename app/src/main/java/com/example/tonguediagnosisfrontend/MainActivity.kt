@@ -37,6 +37,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.BottomAppBar
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 
 class MainActivity : ComponentActivity() {
@@ -65,6 +68,21 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         )
+                    },
+                    bottomBar = {
+                        val context =LocalContext.current
+                        BottomAppBar{
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Button(onClick = {
+                                    context.startActivity(Intent(context, HistoryActivity::class.java))
+                                }) {
+                                    Text(text = "查看历史记录")
+                                }
+                            }
+                        }
                     }
                 ) { innerPadding ->
                     HomePage(
