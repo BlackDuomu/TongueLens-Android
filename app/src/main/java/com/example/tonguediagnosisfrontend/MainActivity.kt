@@ -59,11 +59,11 @@ class MainActivity : ComponentActivity() {
                             scrollBehavior = scrollBehavior,
                             actions = {
                                 IconButton(onClick ={
-                                    context.startActivity(Intent(context, LoginActivity::class.java))
+                                    context.startActivity(Intent(context, AuthActivity::class.java))
                                 }){
                                     Icon(
                                         imageVector = Icons.Outlined.AccountCircle,
-                                        contentDescription = "登录"
+                                        contentDescription = "认证"
                                     )
                                 }
                             }

@@ -27,7 +27,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".LoginActivity"
+            android:name=".AuthActivity"
             android:exported="false" />
         <activity
             android:name=".CameraActivity"
