@@ -2,6 +2,7 @@
 package com.example.tonguediagnosisfrontend
 
 import android.R.attr.icon
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +43,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 
 class MainActivity : ComponentActivity() {
@@ -50,6 +58,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             TonguediagnosisfrontendTheme {
                 val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+                val context = LocalContext.current
+                var authed by rememberSaveable { mutableStateOf(false) }
+                val authLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.StartActivityForResult()
+                ) { result ->
+                    authed = result.resultCode == Activity.RESULT_OK &&
+                            (result.data?.getBooleanExtra("auth_ok", false) == true)
+                }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     topBar = {
@@ -58,12 +74,16 @@ class MainActivity : ComponentActivity() {
                             title = { Text(text = "舌象检测") },
                             scrollBehavior = scrollBehavior,
                             actions = {
-                                IconButton(onClick ={
-                                    context.startActivity(Intent(context, AuthActivity::class.java))
-                                }){
+                                IconButton(onClick = {
+                                    authLauncher.launch(Intent(context, AuthActivity::class.java))
+                                }) {
                                     Icon(
                                         imageVector = Icons.Outlined.AccountCircle,
-                                        contentDescription = "认证"
+                                        contentDescription = "头像",
+                                        tint = if (authed)
+                                            MaterialTheme.colorScheme.primary
+                                        else
+                                            MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

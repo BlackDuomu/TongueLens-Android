@@ -1,0 +1,4 @@
+<network-security-config>
+    <!-- 开发期全局允许明文；生产务必移除或改为仅允许特定域名 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

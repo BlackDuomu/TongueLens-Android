@@ -1,39 +1,26 @@
 package com.example.tonguediagnosisfrontend
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tonguediagnosisfrontend.auth.AuthViewModel
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 
 class AuthActivity : ComponentActivity() {
@@ -43,9 +30,13 @@ class AuthActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TonguediagnosisfrontendTheme {
+                val vm: AuthViewModel = viewModel()
+                val ui by vm.ui.collectAsStateWithLifecycle()
+
+                var isLogin by remember { mutableStateOf(true) }
+                var tempError by remember { mutableStateOf<String?>(null) }
+
                 val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-                // 控制登录/注册切换的状态
-                var isLogin by rememberSaveable { mutableStateOf(true) }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -69,14 +60,28 @@ class AuthActivity : ComponentActivity() {
                             .padding(innerPadding)
                             .fillMaxSize(),
                         isLogin = isLogin,
-                        onToggle = { isLogin = !isLogin },
+                        loading = ui.loading,
+                        errorText = ui.error ?: tempError,
+                        onToggle = {
+                            tempError = null
+                            isLogin = !isLogin
+                        },
                         onSubmit = { account, password, confirm ->
+                            tempError = null
                             if (isLogin) {
-                                // TODO: 调用登录接口 account/password
+                                vm.login(account, password) {
+                                    setResult(Activity.RESULT_OK, Intent().putExtra("auth_ok", true))
+                                    finish()
+                                }
                             } else {
-                                // TODO: 简单校验与注册接口
-                                // if (password != confirm) { 显示错误并 return }
-                                // 调用注册接口 account/password
+                                if (password != confirm) {
+                                    tempError = "两次输入的密码不一致"
+                                    return@AuthPage
+                                }
+                                vm.register(account, password) {
+                                    setResult(Activity.RESULT_OK, Intent().putExtra("auth_ok", true))
+                                    finish()
+                                }
                             }
                         }
                     )
@@ -90,6 +95,8 @@ class AuthActivity : ComponentActivity() {
 private fun AuthPage(
     modifier: Modifier = Modifier,
     isLogin: Boolean,
+    loading: Boolean,
+    errorText: String?,
     onToggle: () -> Unit,
     onSubmit: (account: String, password: String, confirm: String?) -> Unit
 ) {
@@ -112,7 +119,8 @@ private fun AuthPage(
             value = account,
             onValueChange = { account = it },
             label = { Text("账号") },
-            singleLine = true
+            singleLine = true,
+            enabled = !loading
         )
         Spacer(Modifier.height(8.dp))
 
@@ -122,7 +130,8 @@ private fun AuthPage(
             label = { Text("密码") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            enabled = !loading
         )
 
         if (!isLogin) {
@@ -133,17 +142,34 @@ private fun AuthPage(
                 label = { Text("确认密码") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                enabled = !loading
             )
         }
 
+        if (!errorText.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(text = errorText, color = MaterialTheme.colorScheme.error)
+        }
+
         Spacer(Modifier.height(16.dp))
-        Button(onClick = { onSubmit(account, password, if (isLogin) null else confirm) }) {
+        Button(
+            onClick = { onSubmit(account, password, if (isLogin) null else confirm) },
+            enabled = !loading
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             Text(if (isLogin) "登录" else "注册")
         }
 
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onToggle) {
+        TextButton(onClick = onToggle, enabled = !loading) {
             Text(if (isLogin) "没有账号？去注册" else "已有账号？去登录")
         }
     }
