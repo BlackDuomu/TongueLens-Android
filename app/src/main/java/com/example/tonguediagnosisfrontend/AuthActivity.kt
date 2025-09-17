@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -103,6 +104,9 @@ private fun AuthPage(
     var account by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
+    var agreed by rememberSaveable { mutableStateOf(false) }
+
+    val context = LocalContext.current
 
     Column(
         modifier = modifier.padding(24.dp),
@@ -147,6 +151,32 @@ private fun AuthPage(
             )
         }
 
+        // 免责协议勾选与跳转
+        Spacer(Modifier.height(12.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Checkbox(
+                checked = agreed,
+                onCheckedChange = { agreed = it },
+                enabled = !loading
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = "我已阅读并同意",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(
+                onClick = {
+                    context.startActivity(Intent(context, DisclaimerActivity::class.java))
+                },
+                enabled = !loading
+            ) {
+                Text("《免责协议》")
+            }
+        }
+
         if (!errorText.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
             Text(text = errorText, color = MaterialTheme.colorScheme.error)
@@ -155,7 +185,7 @@ private fun AuthPage(
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = { onSubmit(account, password, if (isLogin) null else confirm) },
-            enabled = !loading
+            enabled = !loading && agreed
         ) {
             if (loading) {
                 CircularProgressIndicator(

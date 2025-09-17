@@ -3,7 +3,12 @@ package com.example.tonguediagnosisfrontend.auth
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.tonguediagnosisfrontend.net.*
+import com.example.tonguediagnosisfrontend.net.Apis
+import com.example.tonguediagnosisfrontend.net.AuthApi
+import com.example.tonguediagnosisfrontend.net.AuthInterceptor
+import com.example.tonguediagnosisfrontend.net.TokenPrefs
+import com.example.tonguediagnosisfrontend.net.UserApi
+import com.example.tonguediagnosisfrontend.net.UserDto
 import com.example.tonguediagnosisfrontend.repo.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +25,8 @@ data class AuthUiState(
 )
 
 class AuthViewModel(app: Application) : AndroidViewModel(app) {
-    private val baseUrl = "http://10.0.2.2:8080/api/" // 按需替换为你的后端地址
+    // 使用统一的后端地址
+    private val baseUrl = Apis.BASE_URL
 
     private val tokenPrefs = TokenPrefs(app)
 
@@ -40,8 +46,8 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             .build()
     }
 
-    private val authApi = retrofit.create(AuthApi::class.java)
-    private val userApi = retrofit.create(UserApi::class.java)
+    private val authApi: AuthApi = retrofit.create(AuthApi::class.java)
+    private val userApi: UserApi = retrofit.create(UserApi::class.java)
     private val repo = AuthRepository(authApi, userApi, tokenPrefs)
 
     private val _ui = MutableStateFlow(AuthUiState())

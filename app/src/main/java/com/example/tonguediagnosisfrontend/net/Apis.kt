@@ -1,19 +1,7 @@
 package com.example.tonguediagnosisfrontend.net
 
-import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
-
-interface AuthApi {
-    @POST("auth/login")
-    suspend fun login(@Body body: LoginRequest): Response<ApiResponse<LoginData>>
-
-    @POST("auth/register")
-    suspend fun register(@Body body: RegisterRequest): Response<ApiResponse<LoginData>>
-}
-
-interface UserApi {
-    @GET("user/me")
-    suspend fun me(): Response<ApiResponse<UserDto>>
+// 统一管理后端基础配置
+object Apis {
+    // 按需修改后端根地址，需以 /api/ 结尾
+    const val BASE_URL: String = "http://10.0.2.2:8080/api/"
 }

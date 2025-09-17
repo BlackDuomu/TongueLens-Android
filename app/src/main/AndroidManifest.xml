@@ -39,6 +39,9 @@
         <activity
             android:name=".HistoryActivity"
             android:exported="false" />
+        <activity
+            android:name=".DisclaimerActivity"
+            android:exported="false" />
     </application>
 
 
