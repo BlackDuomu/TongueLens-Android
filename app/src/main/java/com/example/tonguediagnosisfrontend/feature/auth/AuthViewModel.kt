@@ -1,4 +1,4 @@
-package com.example.tonguediagnosisfrontend.auth
+package com.example.tonguediagnosisfrontend.feature.auth
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -18,6 +18,8 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
+// ...existing code...
+
 data class AuthUiState(
     val loading: Boolean = false,
     val error: String? = null,
@@ -25,17 +27,14 @@ data class AuthUiState(
 )
 
 class AuthViewModel(app: Application) : AndroidViewModel(app) {
-    // 使用统一的后端地址
     private val baseUrl = Apis.BASE_URL
-
     private val tokenPrefs = TokenPrefs(app)
 
     private val client by lazy {
         OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor { tokenPrefs.getToken() })
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
-            }).build()
+            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
+            .build()
     }
 
     private val retrofit by lazy {
@@ -52,6 +51,29 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _ui = MutableStateFlow(AuthUiState())
     val ui = _ui.asStateFlow()
+
+    val lastAccount: String? get() = tokenPrefs.getLastAccount()
+
+    init {
+        tryAutoLogin()
+    }
+
+    private fun tryAutoLogin() {
+        val token = tokenPrefs.getToken() ?: return
+        _ui.value = _ui.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            try {
+                val me = repo.me()
+                _ui.value = AuthUiState(loading = false, user = me)
+            } catch (e: Throwable) {
+                // token 失效则清理
+                repo.clearToken()
+                _ui.value = _ui.value.copy(loading = false, error = null)
+            }
+        }
+    }
+
+    fun isLoggedIn(): Boolean = ui.value.user != null && tokenPrefs.getToken() != null
 
     fun login(username: String, password: String, onSuccess: () -> Unit = {}) {
         _ui.value = _ui.value.copy(loading = true, error = null)
@@ -78,4 +100,10 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    fun logout() {
+        repo.clearToken()
+        _ui.value = AuthUiState()
+    }
 }
+

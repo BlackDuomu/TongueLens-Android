@@ -1,26 +1,45 @@
-package com.example.tonguediagnosisfrontend
+package com.example.tonguediagnosisfrontend.feature.disclaimer
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.tonguediagnosisfrontend.net.ApiResponse
+import com.example.tonguediagnosisfrontend.net.Apis
+import com.example.tonguediagnosisfrontend.net.ComplianceApi
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.tonguediagnosisfrontend.net.Apis
-import com.example.tonguediagnosisfrontend.net.ComplianceApi
-import com.example.tonguediagnosisfrontend.net.ApiResponse
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -73,22 +92,26 @@ class DisclaimerActivity : ComponentActivity() {
                     }
                 ) { inner ->
                     Box(
-                        Modifier
+                        Modifier.Companion
                             .padding(inner)
                             .fillMaxSize()
                             .padding(16.dp)
                     ) {
                         when {
                             loading -> {
-                                CircularProgressIndicator(Modifier.align(Alignment.Center))
+                                CircularProgressIndicator(Modifier.Companion.align(Alignment.Companion.Center))
                             }
+
                             error != null -> {
                                 Column(
-                                    modifier = Modifier.align(Alignment.Center),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                    modifier = Modifier.Companion.align(Alignment.Companion.Center),
+                                    horizontalAlignment = Alignment.Companion.CenterHorizontally
                                 ) {
-                                    Text(error ?: "加载失败", color = MaterialTheme.colorScheme.error)
-                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        error ?: "加载失败",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                    Spacer(Modifier.Companion.height(12.dp))
                                     Button(onClick = {
                                         scope.launch {
                                             loading = true
@@ -108,9 +131,10 @@ class DisclaimerActivity : ComponentActivity() {
                                     }
                                 }
                             }
+
                             else -> {
                                 Column(
-                                    modifier = Modifier
+                                    modifier = Modifier.Companion
                                         .fillMaxSize()
                                         .verticalScroll(rememberScrollState())
                                 ) {

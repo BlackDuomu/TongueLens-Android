@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -20,9 +19,8 @@
         android:theme="@style/Theme.Tonguediagnosisfrontend">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".feature.main.MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.Tonguediagnosisfrontend">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -31,16 +29,19 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".AuthActivity"
+            android:name=".feature.auth.AuthActivity"
             android:exported="false" />
         <activity
-            android:name=".CameraActivity"
+            android:name=".feature.camera.CameraActivity"
             android:exported="false" />
         <activity
-            android:name=".HistoryActivity"
+            android:name=".feature.history.HistoryActivity"
             android:exported="false" />
         <activity
-            android:name=".DisclaimerActivity"
+            android:name=".feature.disclaimer.DisclaimerActivity"
+            android:exported="false" />
+        <activity
+            android:name=".feature.analysis.AnalysisActivity"
             android:exported="false" />
     </application>
 

@@ -24,6 +24,7 @@ class AuthRepository(
             val body = resp.body() ?: error("响应为空")
             if (body.code == 0 && body.data != null) {
                 tokenPrefs.saveToken(body.data.token)
+                tokenPrefs.saveLastAccount(username) // 保存最后使用账号
                 body.data.user
             } else {
                 error(body.message ?: "登录失败")
@@ -39,6 +40,7 @@ class AuthRepository(
             val body = resp.body() ?: error("响应为空")
             if (body.code == 0 && body.data != null) {
                 tokenPrefs.saveToken(body.data.token)
+                tokenPrefs.saveLastAccount(username) // 保存最后使用账号
                 body.data.user
             } else {
                 error(body.message ?: "注册失败")

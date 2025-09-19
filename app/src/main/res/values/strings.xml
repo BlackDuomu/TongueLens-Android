@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">tonguediagnosisfrontend</string>
+    <string name="analysis_image_desc">拍摄的图片</string>
+    <string name="analysis_text_placeholder">分析结果文本</string>
+    <string name="analysis_result">分析结果：\n- 照片路径：%1$s\n- 这里显示分析说明或结果文本。</string>
+    <string name="analysis_no_image">未获取到拍摄图片。</string>
 </resources>

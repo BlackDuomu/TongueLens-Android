@@ -1,7 +1,7 @@
-// kotlin
-package com.example.tonguediagnosisfrontend
+package com.example.tonguediagnosisfrontend.feature.camera
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Environment
@@ -16,6 +16,10 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import com.example.tonguediagnosisfrontend.R
+import com.example.tonguediagnosisfrontend.feature.analysis.AnalysisActivity
+import com.example.tonguediagnosisfrontend.feature.auth.AuthActivity
+import com.example.tonguediagnosisfrontend.net.TokenPrefs
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -35,6 +39,12 @@ class CameraActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 鉴权：未登录跳转登录页
+        if (TokenPrefs(this).getToken() == null) {
+            startActivity(Intent(this, AuthActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_camera)
 
         previewView = findViewById(R.id.previewView)
@@ -92,6 +102,12 @@ class CameraActivity : AppCompatActivity() {
                 }
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                     Toast.makeText(this@CameraActivity, "已保存: ${photoFile.absolutePath}", Toast.LENGTH_SHORT).show()
+                    // 跳转到分析界面
+                    val intent = Intent(this@CameraActivity, AnalysisActivity::class.java)
+                    intent.putExtra(AnalysisActivity.Companion.EXTRA_IMAGE_PATH, photoFile.absolutePath)
+                    startActivity(intent)
+                    // 可选：结束当前相机界面，防止返回到拍照界面
+                    finish()
                 }
             }
         )
