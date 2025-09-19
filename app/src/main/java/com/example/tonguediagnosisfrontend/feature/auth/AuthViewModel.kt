@@ -7,7 +7,6 @@ import com.example.tonguediagnosisfrontend.net.Apis
 import com.example.tonguediagnosisfrontend.net.AuthApi
 import com.example.tonguediagnosisfrontend.net.AuthInterceptor
 import com.example.tonguediagnosisfrontend.net.TokenPrefs
-import com.example.tonguediagnosisfrontend.net.UserApi
 import com.example.tonguediagnosisfrontend.net.UserDto
 import com.example.tonguediagnosisfrontend.repo.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,8 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-
-// ...existing code...
+import com.example.tonguediagnosisfrontend.core.GlobalUserState
 
 data class AuthUiState(
     val loading: Boolean = false,
@@ -46,40 +44,19 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val authApi: AuthApi = retrofit.create(AuthApi::class.java)
-    private val userApi: UserApi = retrofit.create(UserApi::class.java)
-    private val repo = AuthRepository(authApi, userApi, tokenPrefs)
+    private val repo = AuthRepository(authApi, tokenPrefs)
 
     private val _ui = MutableStateFlow(AuthUiState())
     val ui = _ui.asStateFlow()
 
     val lastAccount: String? get() = tokenPrefs.getLastAccount()
 
-    init {
-        tryAutoLogin()
-    }
-
-    private fun tryAutoLogin() {
-        val token = tokenPrefs.getToken() ?: return
-        _ui.value = _ui.value.copy(loading = true, error = null)
-        viewModelScope.launch {
-            try {
-                val me = repo.me()
-                _ui.value = AuthUiState(loading = false, user = me)
-            } catch (e: Throwable) {
-                // token 失效则清理
-                repo.clearToken()
-                _ui.value = _ui.value.copy(loading = false, error = null)
-            }
-        }
-    }
-
-    fun isLoggedIn(): Boolean = ui.value.user != null && tokenPrefs.getToken() != null
-
     fun login(username: String, password: String, onSuccess: () -> Unit = {}) {
         _ui.value = _ui.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
                 val user = repo.login(username, password)
+                GlobalUserState.setLoggedIn(user, getApplication())
                 _ui.value = AuthUiState(loading = false, user = user)
                 onSuccess()
             } catch (e: Throwable) {
@@ -93,6 +70,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val user = repo.register(username, password)
+                GlobalUserState.setLoggedIn(user, getApplication())
                 _ui.value = AuthUiState(loading = false, user = user)
                 onSuccess()
             } catch (e: Throwable) {
@@ -103,7 +81,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
 
     fun logout() {
         repo.clearToken()
+        GlobalUserState.logout(getApplication())
         _ui.value = AuthUiState()
     }
 }
-

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,22 +24,30 @@ import androidx.compose.ui.unit.sp
 import com.example.tonguediagnosisfrontend.feature.auth.AuthActivity
 import com.example.tonguediagnosisfrontend.feature.history.HistoryActivity
 import com.example.tonguediagnosisfrontend.feature.camera.CameraActivity
+import com.example.tonguediagnosisfrontend.feature.profile.ProfileActivity
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
+import com.example.tonguediagnosisfrontend.core.GlobalUserState
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // 初始化全局用户状态（只执行一次）
+        GlobalUserState.init(this)
         setContent {
             TonguediagnosisfrontendTheme {
                 val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-                var authed by rememberSaveable { mutableStateOf(false) }
-                val authLauncher = rememberLauncherForActivityResult(
+                val authed by GlobalUserState.hasToken.collectAsState()
+                val authOrProfileLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.StartActivityForResult()
                 ) { result ->
-                    authed = result.resultCode == Activity.RESULT_OK &&
-                            (result.data?.getBooleanExtra("auth_ok", false) == true)
+                    // 如果登录 Activity 显式返回成功就刷新（全局 ViewModel 已设置，此处无需额外处理）
+                    if (result.resultCode == Activity.RESULT_OK &&
+                        (result.data?.getBooleanExtra("auth_ok", false) == true)
+                    ) {
+                        // no-op: GlobalUserState 已在 AuthViewModel 中更新
+                    }
                 }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -50,7 +57,11 @@ class MainActivity : ComponentActivity() {
                             scrollBehavior = scrollBehavior,
                             actions = {
                                 IconButton(onClick = {
-                                    authLauncher.launch(Intent(this@MainActivity, AuthActivity::class.java))
+                                    if (authed) {
+                                        authOrProfileLauncher.launch(Intent(this@MainActivity, ProfileActivity::class.java))
+                                    } else {
+                                        authOrProfileLauncher.launch(Intent(this@MainActivity, AuthActivity::class.java))
+                                    }
                                 }) {
                                     Icon(
                                         imageVector = Icons.Outlined.AccountCircle,
@@ -71,9 +82,9 @@ class MainActivity : ComponentActivity() {
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 val ctx = LocalContext.current
-                                Button(onClick = {
-                                    ctx.startActivity(Intent(ctx, HistoryActivity::class.java))
-                                }) { Text(text = "查看历史记录") }
+                                Button(onClick = { ctx.startActivity(Intent(ctx, HistoryActivity::class.java)) }) {
+                                    Text(text = "查看历史记录")
+                                }
                             }
                         }
                     }
@@ -118,4 +129,3 @@ private fun PreviewHomePage() {
         HomePage(Modifier.fillMaxSize())
     }
 }
-

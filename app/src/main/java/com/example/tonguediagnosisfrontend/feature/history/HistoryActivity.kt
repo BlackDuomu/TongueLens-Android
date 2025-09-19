@@ -15,18 +15,17 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.tonguediagnosisfrontend.feature.auth.AuthActivity
-import com.example.tonguediagnosisfrontend.net.TokenPrefs
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
+import com.example.tonguediagnosisfrontend.core.GlobalUserState
 
 class HistoryActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 鉴权：未登录跳转
-        if (TokenPrefs(this).getToken() == null) {
+        GlobalUserState.init(this)
+        if (!GlobalUserState.hasToken.value) {
             startActivity(Intent(this, AuthActivity::class.java))
-            finish()
-            return
+            finish(); return
         }
         enableEdgeToEdge()
         setContent {
@@ -35,12 +34,12 @@ class HistoryActivity : ComponentActivity() {
                     topBar = { CenterAlignedTopAppBar(title = { Text("历史记录") }) }
                 ) { innerPadding ->
                     Box(
-                        modifier = Modifier.Companion
+                        modifier = Modifier
                             .padding(innerPadding)
                             .fillMaxSize(),
-                        contentAlignment = Alignment.Companion.Center
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("这里显示历史记录")
+                        Text("这里显示历史记录（后续可实现）")
                     }
                 }
             }

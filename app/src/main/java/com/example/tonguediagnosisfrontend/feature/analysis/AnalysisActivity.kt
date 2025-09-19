@@ -32,16 +32,15 @@ import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 import android.content.Intent
 import com.example.tonguediagnosisfrontend.R
 import com.example.tonguediagnosisfrontend.feature.auth.AuthActivity
-import com.example.tonguediagnosisfrontend.net.TokenPrefs
+import com.example.tonguediagnosisfrontend.core.GlobalUserState
 
 class AnalysisActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 鉴权：未登录直接跳转登录界面
-        if (!isLoggedIn()) {
+        GlobalUserState.init(this)
+        if (!GlobalUserState.hasToken.value) {
             startActivity(Intent(this, AuthActivity::class.java))
-            finish()
-            return
+            finish(); return
         }
         val path = intent.getStringExtra(EXTRA_IMAGE_PATH)
         setContent {
@@ -52,8 +51,6 @@ class AnalysisActivity : ComponentActivity() {
             }
         }
     }
-
-    private fun isLoggedIn(): Boolean = TokenPrefs(this).getToken() != null
 
     companion object {
         const val EXTRA_IMAGE_PATH = "image_path"

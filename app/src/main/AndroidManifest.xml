@@ -43,6 +43,9 @@
         <activity
             android:name=".feature.analysis.AnalysisActivity"
             android:exported="false" />
+        <activity
+            android:name=".feature.profile.ProfileActivity"
+            android:exported="false" />
     </application>
 
 

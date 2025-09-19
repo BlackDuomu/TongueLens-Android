@@ -22,11 +22,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tonguediagnosisfrontend.feature.disclaimer.DisclaimerActivity
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
+import com.example.tonguediagnosisfrontend.core.GlobalUserState // added
 
 class AuthActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        GlobalUserState.init(this) // ensure global state
         enableEdgeToEdge()
         setContent {
             TonguediagnosisfrontendTheme {
@@ -133,4 +135,3 @@ private fun AuthPage(
         TextButton(onClick = onToggle, enabled = !loading) { Text(if (isLogin) "没有账号？去注册" else "已有账号？去登录") }
     }
 }
-
