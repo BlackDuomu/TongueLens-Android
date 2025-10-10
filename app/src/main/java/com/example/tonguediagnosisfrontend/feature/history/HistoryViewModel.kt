@@ -11,18 +11,23 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.tonguediagnosisfrontend.net.LocalImageStore
+import java.io.File
 
 data class HistoryUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val reports: List<ReportDTO> = emptyList(),
-    // Map from tongueImageId -> objectUrl
-    val imageUrls: Map<Long, String> = emptyMap()
+    // Map from tongueImageId -> remote objectUrl
+    val imageUrls: Map<Long, String> = emptyMap(),
+    // Map from tongueImageId -> local absolute path
+    val localPaths: Map<Long, String> = emptyMap()
 )
 
 class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ReportRepository(app)
     private val tongueRepo = TongueRepository(app)
+    private val localStore = LocalImageStore(app)
 
     private val _ui = MutableStateFlow(HistoryUiState())
     val ui = _ui.asStateFlow()
@@ -34,19 +39,41 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
                 val page = repo.listReports(0, 20)
                 val reports = page.content
 
-                // Try to fetch original image URLs in parallel; failures per item are tolerated
                 val distinctIds = reports.map { it.tongueImageId }.distinct()
-                val pairs = distinctIds.map { id ->
+
+                // Load local paths and validate existence
+                val localPairs = mutableListOf<Pair<Long, String>>()
+                val missingIds = mutableListOf<Long>()
+                for (id in distinctIds) {
+                    val p = localStore.getPath(id)
+                    if (p != null) {
+                        val f = File(p)
+                        if (f.exists()) {
+                            localPairs += id to p
+                        } else {
+                            // Clean up stale mapping
+                            localStore.remove(id)
+                            missingIds += id
+                        }
+                    } else {
+                        missingIds += id
+                    }
+                }
+                val localMap = localPairs.toMap()
+
+                // Only fetch remote URLs for those without local files
+                val remotePairs = missingIds.map { id ->
                     async {
                         runCatching { id to tongueRepo.getImage(id).objectUrl }.getOrNull()
                     }
                 }.awaitAll().filterNotNull()
-                val urlMap = pairs.toMap()
+                val urlMap = remotePairs.toMap()
 
                 _ui.value = HistoryUiState(
                     loading = false,
                     reports = reports,
-                    imageUrls = urlMap
+                    imageUrls = urlMap,
+                    localPaths = localMap
                 )
             } catch (e: Throwable) {
                 _ui.value = HistoryUiState(loading = false, error = e.message)

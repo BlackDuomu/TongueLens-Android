@@ -22,6 +22,7 @@ import coil.compose.AsyncImage
 import com.example.tonguediagnosisfrontend.feature.auth.AuthActivity
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 import com.example.tonguediagnosisfrontend.core.GlobalUserState
+import java.io.File
 
 class HistoryActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
@@ -70,14 +71,20 @@ class HistoryActivity : ComponentActivity() {
                                                     Spacer(Modifier.weight(1f))
                                                     Text(r.createdAt.replace('T',' ').take(19), style = MaterialTheme.typography.bodySmall)
                                                 }
-                                                // Show original tongue photo if available
-                                                val originalUrl = ui.imageUrls[r.tongueImageId]
-                                                if (!originalUrl.isNullOrBlank()) {
+                                                // Prefer local original tongue photo if available; fall back to remote
+                                                val local = ui.localPaths[r.tongueImageId]
+                                                val remote = ui.imageUrls[r.tongueImageId]
+                                                val model: Any? = when {
+                                                    !local.isNullOrBlank() -> File(local)
+                                                    !remote.isNullOrBlank() -> remote
+                                                    else -> null
+                                                }
+                                                if (model != null) {
                                                     Spacer(Modifier.height(8.dp))
                                                     Text("原图", style = MaterialTheme.typography.labelMedium)
                                                     Spacer(Modifier.height(4.dp))
                                                     AsyncImage(
-                                                        model = originalUrl,
+                                                        model = model,
                                                         contentDescription = "原始舌像",
                                                         modifier = Modifier
                                                             .fillMaxWidth()
