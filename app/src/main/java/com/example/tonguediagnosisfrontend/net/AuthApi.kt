@@ -9,6 +9,8 @@ interface AuthApi {
     suspend fun login(@Body body: LoginRequest): Response<ApiResponse<LoginData>>
 
     @POST("auth/register")
-    suspend fun register(@Body body: RegisterRequest): Response<ApiResponse<LoginData>>
-}
+    suspend fun register(@Body body: RegisterRequest): Response<ApiResponse<Void>>
 
+    @POST("auth/anonymous")
+    suspend fun anonymous(): Response<ApiResponse<LoginData>>
+}

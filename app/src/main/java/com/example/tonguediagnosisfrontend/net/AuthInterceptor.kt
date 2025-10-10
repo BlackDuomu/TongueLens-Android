@@ -11,7 +11,6 @@ class AuthInterceptor(
         val token = tokenProvider()
         val builder = origin.newBuilder()
             .addHeader("Accept", "application/json")
-            .addHeader("Content-Type", "application/json")
         if (!token.isNullOrBlank()) {
             builder.addHeader("Authorization", "Bearer $token")
         }

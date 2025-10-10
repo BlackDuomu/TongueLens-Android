@@ -69,7 +69,24 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         _ui.value = _ui.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
-                val user = repo.register(username, password)
+                // Step1: register (no data returned per API.md)
+                repo.register(username, password)
+                // Step2: auto login to fetch token and user
+                val user = repo.login(username, password)
+                GlobalUserState.setLoggedIn(user, getApplication())
+                _ui.value = AuthUiState(loading = false, user = user)
+                onSuccess()
+            } catch (e: Throwable) {
+                _ui.value = AuthUiState(loading = false, error = e.message)
+            }
+        }
+    }
+
+    fun anonymous(onSuccess: () -> Unit = {}) {
+        _ui.value = _ui.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            try {
+                val user = repo.anonymous()
                 GlobalUserState.setLoggedIn(user, getApplication())
                 _ui.value = AuthUiState(loading = false, user = user)
                 onSuccess()
@@ -83,5 +100,9 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         repo.clearToken()
         GlobalUserState.logout(getApplication())
         _ui.value = AuthUiState()
+    }
+
+    fun clearError() {
+        _ui.value = _ui.value.copy(error = null)
     }
 }

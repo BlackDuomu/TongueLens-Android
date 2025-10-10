@@ -81,7 +81,7 @@ class DisclaimerActivity : ComponentActivity() {
                 Scaffold(
                     topBar = {
                         CenterAlignedTopAppBar(
-                            title = { Text("免责协议") },
+                            title = { Text("免责声明") },
                             navigationIcon = {
                                 IconButton(onClick = { finish() }) {
                                     Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
@@ -92,26 +92,26 @@ class DisclaimerActivity : ComponentActivity() {
                     }
                 ) { inner ->
                     Box(
-                        Modifier.Companion
+                        Modifier
                             .padding(inner)
                             .fillMaxSize()
                             .padding(16.dp)
                     ) {
                         when {
                             loading -> {
-                                CircularProgressIndicator(Modifier.Companion.align(Alignment.Companion.Center))
+                                CircularProgressIndicator(Modifier.align(Alignment.Center))
                             }
 
                             error != null -> {
                                 Column(
-                                    modifier = Modifier.Companion.align(Alignment.Companion.Center),
-                                    horizontalAlignment = Alignment.Companion.CenterHorizontally
+                                    modifier = Modifier.align(Alignment.Center),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
                                         error ?: "加载失败",
                                         color = MaterialTheme.colorScheme.error
                                     )
-                                    Spacer(Modifier.Companion.height(12.dp))
+                                    Spacer(Modifier.height(12.dp))
                                     Button(onClick = {
                                         scope.launch {
                                             loading = true
@@ -134,7 +134,7 @@ class DisclaimerActivity : ComponentActivity() {
 
                             else -> {
                                 Column(
-                                    modifier = Modifier.Companion
+                                    modifier = Modifier
                                         .fillMaxSize()
                                         .verticalScroll(rememberScrollState())
                                 ) {
@@ -155,7 +155,7 @@ class DisclaimerActivity : ComponentActivity() {
         val resp = complianceApi.disclaimer()
         if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code()}")
         val body: ApiResponse<String> = resp.body() ?: throw IllegalStateException("响应为空")
-        if (body.code != 0) throw IllegalStateException(body.message ?: "请求失败")
+        if (!((body.code == 200) || (body.success == true))) throw IllegalStateException(body.message ?: "请求失败")
         body.data ?: "(无内容)"
     }
 }

@@ -2,37 +2,31 @@ package com.example.tonguediagnosisfrontend.feature.analysis
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.tonguediagnosisfrontend.ui.theme.TonguediagnosisfrontendTheme
 import android.content.Intent
 import com.example.tonguediagnosisfrontend.R
 import com.example.tonguediagnosisfrontend.feature.auth.AuthActivity
 import com.example.tonguediagnosisfrontend.core.GlobalUserState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 
 class AnalysisActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +40,14 @@ class AnalysisActivity : ComponentActivity() {
         setContent {
             TonguediagnosisfrontendTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AnalysisScreen(imagePath = path)
+                    val vm: AnalysisViewModel = viewModel()
+                    val ui by vm.ui.collectAsStateWithLifecycle()
+                    LaunchedEffect(path) {
+                        if (!path.isNullOrBlank()) vm.analyzeFrom(path)
+                    }
+                    AnalysisScreen(imagePath = path, ui = ui, onRetry = {
+                        if (!path.isNullOrBlank()) vm.analyzeFrom(path)
+                    })
                 }
             }
         }
@@ -58,7 +59,7 @@ class AnalysisActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AnalysisScreen(imagePath: String?) {
+private fun AnalysisScreen(imagePath: String?, ui: AnalysisUiState, onRetry: () -> Unit) {
     val context = LocalContext.current
     val reqWidth = context.resources.displayMetrics.widthPixels
 
@@ -82,7 +83,7 @@ private fun AnalysisScreen(imagePath: String?) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .height(220.dp),
             contentAlignment = Alignment.Center
         ) {
             val bmp = bitmap
@@ -98,18 +99,65 @@ private fun AnalysisScreen(imagePath: String?) {
             }
         }
 
-        val scroll = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(scroll)
-                .padding(top = 12.dp)
-        ) {
-            val text = if (imagePath != null) {
-                context.getString(R.string.analysis_result, imagePath)
-            } else context.getString(R.string.analysis_no_image)
-            Text(text = text, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(12.dp))
+
+        when {
+            ui.loading -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(text = ui.step ?: "正在处理…")
+                }
+            }
+            ui.error != null -> {
+                Column(horizontalAlignment = Alignment.Start) {
+                    Text(text = ui.error ?: "分析失败", color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onRetry) { Text("重试分析") }
+                }
+            }
+            ui.report != null -> {
+                val report = ui.report
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text("体质倾向：${report.bodyType}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("置信度：${"%.1f".format(report.confidence * 100)}%", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    if (report.suggestions.isNotEmpty()) {
+                        Text("健康建议：", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(4.dp))
+                        report.suggestions.forEach { s ->
+                            Text("• $s", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    if (!report.heatmapUrl.isNullOrBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("可解释性热区：", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(4.dp))
+                        AsyncImage(
+                            model = report.heatmapUrl,
+                            contentDescription = "热区图",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    if (!report.pdfUrl.isNullOrBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = {
+                            val uri = Uri.parse(report.pdfUrl)
+                            val i = Intent(Intent.ACTION_VIEW, uri)
+                            context.startActivity(i)
+                        }) { Text("查看/导出 PDF") }
+                    }
+                }
+            }
         }
     }
 }

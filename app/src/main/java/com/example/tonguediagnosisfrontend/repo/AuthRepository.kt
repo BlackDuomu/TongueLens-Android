@@ -22,7 +22,7 @@ class AuthRepository(
         if (resp.isSuccessful) {
             val body = resp.body() ?: error("响应为空")
             val data = body.data ?: error(body.message ?: "登录无数据")
-            if (body.code == 0) {
+            if (body.code == 200 || body.success == true) {
                 tokenPrefs.saveToken(data.token)
                 tokenPrefs.saveLastAccount(data.username)
                 UserDto(id = data.userId, username = data.username)
@@ -32,16 +32,30 @@ class AuthRepository(
         }
     }
 
-    suspend fun register(username: String, password: String): UserDto = withContext(Dispatchers.IO) {
+    // 与 API.md 对齐：register 返回 ApiResponse<Void>，此处返回 Unit。成功后不保存 token，由调用方决定是否自动登录。
+    suspend fun register(username: String, password: String): Unit = withContext(Dispatchers.IO) {
         val resp = authApi.register(RegisterRequest(username, password))
         if (resp.isSuccessful) {
             val body = resp.body() ?: error("响应为空")
-            val data = body.data ?: error(body.message ?: "注册无数据")
-            if (body.code == 0) {
+            if (body.code == 200 || body.success == true) {
+                tokenPrefs.saveLastAccount(username)
+                return@withContext
+            } else error(body.message ?: "注册失败")
+        } else {
+            error(extractApiMessage(resp) ?: "请求失败(${resp.code()})")
+        }
+    }
+
+    suspend fun anonymous(): UserDto = withContext(Dispatchers.IO) {
+        val resp = authApi.anonymous()
+        if (resp.isSuccessful) {
+            val body = resp.body() ?: error("响应为空")
+            val data = body.data ?: error(body.message ?: "匿名无数据")
+            if (body.code == 200 || body.success == true) {
                 tokenPrefs.saveToken(data.token)
                 tokenPrefs.saveLastAccount(data.username)
                 UserDto(id = data.userId, username = data.username)
-            } else error(body.message ?: "注册失败")
+            } else error(body.message ?: "匿名登录失败")
         } else {
             error(extractApiMessage(resp) ?: "请求失败(${resp.code()})")
         }
