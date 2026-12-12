@@ -1,10 +1,10 @@
-# BenCao Android Client
+# TongueLens for Android
 
-An Android research prototype for capturing and uploading tongue images and displaying results returned by a service.
+TongueLens is an Android prototype for taking tongue photos, sending them to a service, and displaying the response. This repository contains the client developed for a university Spark Fund submission.
 
 ## Stack
 
-Kotlin, Jetpack Compose, Gradle, and Android SDK 36. See the [Java service](https://github.com/BlackDuomu/tonguediagnosisjavabackend).
+Kotlin, Jetpack Compose, Gradle, and Android SDK 36. See the [companion service](https://github.com/BlackDuomu/TongueLens-Service).
 
 ## Run locally
 
@@ -14,8 +14,8 @@ Kotlin, Jetpack Compose, Gradle, and Android SDK 36. See the [Java service](http
 
 ## Outcome and contribution
 
-Hanyao Zhang led the student research project and implemented the Android capture, upload, and results flow.
+Hanyao Zhang implemented the photo capture, upload, and results screens in Kotlin.
 
 ## Portfolio
 
-[Project case study](https://blackduomu.github.io/portfolio/projects/bencao/)
+[Project case study](https://blackduomu.github.io/portfolio/projects/tonguelens/)
