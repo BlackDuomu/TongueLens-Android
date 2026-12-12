@@ -18,4 +18,4 @@ Hanyao Zhang implemented the photo capture, upload, and results screens in Kotli
 
 ## Portfolio
 
-[Project case study](https://blackduomu.github.io/portfolio/projects/tonguelens/)
+[Project case study](https://blackduomu.com/projects/tonguelens/)
